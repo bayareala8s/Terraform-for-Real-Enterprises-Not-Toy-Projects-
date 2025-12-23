@@ -1,0 +1,33 @@
+name: build-course-pdfs (template)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pdfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Uses apt-get; GitHub-hosted runners allow this.
+      - name: Install pandoc + tectonic
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc tectonic
+
+      - name: Build all lab PDFs
+        run: |
+          ./scripts/build_all_pdfs.sh
+
+      - name: Upload PDFs (artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-pdfs
+          path: course/**/pdfs/*.pdf
+          if-no-files-found: warn
+          retention-days: 14
+
+

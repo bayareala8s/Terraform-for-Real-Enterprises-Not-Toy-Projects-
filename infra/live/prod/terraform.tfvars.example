@@ -1,0 +1,12 @@
+aws_region  = "us-east-1"
+name_prefix = "acme-platform"
+
+tags = {
+  ManagedBy   = "Terraform"
+  Owner       = "platform-team"
+  CostCenter  = "workloads"
+  Repository  = "Terraform-for-Real-Enterprises"
+  Environment = "prod"
+}
+
+

@@ -1,0 +1,56 @@
+name: terraform-apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Which environment to apply (dev|stage|prod)"
+        required: true
+        type: choice
+        options:
+          - dev
+          - stage
+          - prod
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    # In GitHub, configure Environment protection rules named dev/stage/prod
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: infra/live/${{ inputs.environment }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # Recommended: use AWS OIDC + a scoped IAM role per environment.
+      # This workflow is intentionally a template — wire these before real use:
+      # - AWS auth step (OIDC)
+      # - Backend config from secrets
+      # - TF vars from secrets/parameters
+      - name: Write backend config from secrets (example)
+        run: |
+          cat > backend.hcl <<'EOF'
+          bucket         = "${{ secrets.TF_STATE_BUCKET }}"
+          dynamodb_table = "${{ secrets.TF_LOCK_TABLE }}"
+          region         = "${{ secrets.AWS_REGION }}"
+          key            = "live/${{ inputs.environment }}/demo/terraform.tfstate"
+          encrypt        = true
+          kms_key_id     = "${{ secrets.TF_STATE_KMS_KEY_ARN }}"
+          EOF
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.hcl
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve
+
+

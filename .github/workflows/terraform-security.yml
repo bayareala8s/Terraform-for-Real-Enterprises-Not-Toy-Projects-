@@ -1,0 +1,35 @@
+name: terraform-security (template)
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  # This workflow is a template: wire the tools you prefer (tflint, tfsec, checkov).
+  # In many enterprises, scanners run on PR and are also enforced at apply gates.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform fmt (check)
+        run: terraform fmt -check -recursive
+
+      - name: Terraform validate (backend disabled)
+        run: |
+          cd infra/live/dev
+          terraform init -backend=false
+          terraform validate
+
+      - name: Placeholder - run tflint/tfsec/checkov
+        run: |
+          echo "Add your scanners here (tflint/tfsec/checkov/opa)."
+          echo "Keep noise low; enforce only high-signal rules."
+
+

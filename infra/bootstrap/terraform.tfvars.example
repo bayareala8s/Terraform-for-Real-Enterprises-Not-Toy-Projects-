@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and customize for your org/account.
+aws_region  = "us-east-1"
+name_prefix = "acme-platform"
+
+# In real environments keep this false.
+force_destroy_state_bucket = false
+
+tags = {
+  ManagedBy   = "Terraform"
+  Owner       = "platform-team"
+  CostCenter  = "shared-services"
+  Repository  = "Terraform-for-Real-Enterprises"
+  Environment = "bootstrap"
+}
+
+

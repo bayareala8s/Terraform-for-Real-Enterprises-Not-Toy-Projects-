@@ -1,0 +1,18 @@
+%% Mermaid architecture diagram starter (edit for your capstone)
+flowchart LR
+  dev[Dev] --> pr[Pull Request]
+  pr --> ci[CI: fmt/validate/plan]
+  ci --> gate[Approval Gate]
+  gate --> apply[Apply (protected env)]
+  apply --> aws[(AWS Accounts)]
+
+  subgraph aws[(AWS Accounts)]
+    ss[Shared Services]
+    sec[Security]
+    logs[Log Archive]
+    w1[Workload: Prod]
+  end
+
+  drift[Scheduled Drift Detect] --> aws
+
+

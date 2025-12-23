@@ -1,0 +1,64 @@
+name: terraform-drift-detect (template)
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # daily 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Drift detect (plan) - ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, stage, prod]
+    defaults:
+      run:
+        working-directory: infra/live/${{ matrix.env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+
+      # Wire AWS auth (OIDC) and backend config before using.
+      - name: Write backend config from secrets (example)
+        run: |
+          cat > backend.hcl <<'EOF'
+          bucket         = "${{ secrets.TF_STATE_BUCKET }}"
+          dynamodb_table = "${{ secrets.TF_LOCK_TABLE }}"
+          region         = "${{ secrets.AWS_REGION }}"
+          key            = "live/${{ matrix.env }}/demo/terraform.tfstate"
+          encrypt        = true
+          kms_key_id     = "${{ secrets.TF_STATE_KMS_KEY_ARN }}"
+          EOF
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.hcl
+
+      - name: Terraform plan (drift detection)
+        run: |
+          set +e
+          terraform plan -detailed-exitcode -no-color | tee plan.txt
+          code=$?
+          echo "exit_code=$code" >> $GITHUB_OUTPUT
+          exit 0
+        id: plan
+
+      - name: Upload plan output
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-plan-${{ matrix.env }}
+          path: infra/live/${{ matrix.env }}/plan.txt
+          retention-days: 14
+
+      - name: Fail if drift detected (exit code 2)
+        run: |
+          if [ "${{ steps.plan.outputs.exit_code }}" = "2" ]; then
+            echo "Drift detected for ${{ matrix.env }} (plan exit code 2)."
+            exit 1
+          fi
+
+

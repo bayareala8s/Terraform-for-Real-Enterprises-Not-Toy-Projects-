@@ -1,0 +1,13 @@
+# Copy to backend.hcl (kept out of git) and fill from `infra/bootstrap` outputs.
+bucket         = "acme-platform-123456789012-tfstate"
+dynamodb_table = "acme-platform-123456789012-tflock"
+region         = "us-east-1"
+
+# Unique per env/stack; enterprises commonly include repo + env + stack in the key.
+key     = "live/dev/demo/terraform.tfstate"
+encrypt = true
+
+# Use the KMS key ARN output by bootstrap.
+kms_key_id = "arn:aws:kms:us-east-1:123456789012:key/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+
